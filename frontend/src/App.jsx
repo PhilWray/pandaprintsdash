@@ -578,7 +578,7 @@ export default function App() {
 
         {/* Tab Navigation */}
         <nav className="mb-6 flex gap-2 border-b border-slate-700">
-          {[['dashboard', 'Dashboard'], ['library', 'Library']].map(([id, label]) => (
+          {[['dashboard', 'Dashboard'], ['inventory', 'Inventory'], ['library', 'Library']].map(([id, label]) => (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
@@ -983,358 +983,7 @@ export default function App() {
           </div>
         </section>
 
-        <div className="flex flex-col">
-        <section className="order-2 mb-8 rounded-xl border border-slate-700/70 bg-slate-800/70 p-6">
-          <h2 className="mb-4 text-xl font-semibold">Spool Inventory</h2>
-
-          <div className="mb-5 rounded-xl border border-slate-700/70 bg-slate-900/50 p-4">
-            <h3 className="mb-2 text-base font-semibold text-slate-200">Bambu store fetch</h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
-              <div className="sm:col-span-4">
-                <label className="mb-1 block text-sm text-slate-200">Bambu store URL</label>
-                <input value={newSpool.store_url} onChange={(e) => setNewSpool((prev) => ({ ...prev, store_url: e.target.value }))} placeholder="https://uk.store.bambulab.com/..." className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
-              </div>
-              <button onClick={fetchSpoolFromUrl} className="sm:col-span-1 w-full self-end rounded bg-blue-500 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-400">Fetch Bambu Info</button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-5">
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">Spool ID</label>
-              <div className="flex gap-2">
-                <input
-                  value={newSpool.spool_id}
-                  onChange={(e) => {
-                    setIsSpoolIdAuto(false);
-                    setNewSpool((prev) => ({ ...prev, spool_id: e.target.value }));
-                  }}
-                  placeholder="e.g. 0001"
-                  className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSpoolIdAuto(true);
-                    setNewSpool((prev) => ({ ...prev, spool_id: getNextSpoolId() }));
-                  }}
-                  className="rounded border border-slate-600 bg-slate-800 px-3 py-2 text-xs text-slate-200 hover:bg-slate-700"
-                >
-                  Auto
-                </button>
-              </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">Brand</label>
-              <select value={newSpool.brand} onChange={(e) => setNewSpool((prev) => ({ ...prev, brand: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
-                <option value="">Select Brand</option>
-                {libraryBrands.map((b) => (
-                  <option key={b.id} value={b.name}>{b.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">Material</label>
-              <select value={newSpool.material} onChange={(e) => setNewSpool((prev) => ({ ...prev, material: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
-                <option value="">Select Material</option>
-                {libraryMaterials.map((m) => (
-                  <option key={m.id} value={m.name}>{m.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">Total Grams</label>
-              <input type="number" min="0" value={newSpool.total_grams} onChange={(e) => setNewSpool((prev) => ({ ...prev, total_grams: e.target.value }))} placeholder="1000" className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">Remaining Grams</label>
-              <input type="number" min="0" value={newSpool.remaining_grams} onChange={(e) => setNewSpool((prev) => ({ ...prev, remaining_grams: e.target.value }))} placeholder="Remaining grams" className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">Colour</label>
-              <select value={newSpool.color} onChange={(e) => setNewSpool((prev) => ({ ...prev, color: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
-                <option value="">Select Colour</option>
-                {libraryColours.map((c) => (
-                  <option key={c.id} value={c.name}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">Supplier</label>
-              <select value={newSpool.supplier} onChange={(e) => setNewSpool((prev) => ({ ...prev, supplier: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
-                <option value="">Select Supplier</option>
-                {librarySuppliers.map((s) => (
-                  <option key={s.id} value={s.name}>{s.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">Cost ({displayCurrencySymbol})</label>
-              <input value={newSpool.cost} onChange={(e) => setNewSpool((prev) => ({ ...prev, cost: e.target.value }))} placeholder="0.00" type="number" min="0" step="0.01" className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">Purchase URL</label>
-              <input value={newSpool.purchase_url} onChange={(e) => setNewSpool((prev) => ({ ...prev, purchase_url: e.target.value }))} placeholder="https://..." className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">With Spool</label>
-              <select value={newSpool.with_spool} onChange={(e) => setNewSpool((prev) => ({ ...prev, with_spool: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
-                <option>No</option>
-                <option>Yes</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-slate-200">RFID</label>
-              <select value={newSpool.rfid} onChange={(e) => setNewSpool((prev) => ({ ...prev, rfid: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
-                <option>No</option>
-                <option>Yes</option>
-              </select>
-            </div>
-            <button onClick={async () => {
-              await addSpool({
-                spool_id: newSpool.spool_id || null,
-                brand: newSpool.brand || null,
-                material: newSpool.material || null,
-                tray_id: newSpool.tray_id ? parseInt(newSpool.tray_id, 10) : null,
-                with_spool: newSpool.with_spool === 'Yes' ? 1 : 0,
-                color: newSpool.color || null,
-                type: newSpool.type || null,
-                rfid: newSpool.rfid === 'Yes' ? 'Yes' : 'No',
-                supplier: newSpool.supplier || null,
-                cost: newSpool.cost ? parseFloat(newSpool.cost) : null,
-                purchase_url: newSpool.purchase_url || null,
-                total_grams: newSpool.total_grams ? parseFloat(newSpool.total_grams) : 1000,
-                remaining_grams: newSpool.remaining_grams ? parseFloat(newSpool.remaining_grams) : null
-              });
-
-              setNewSpool({
-                spool_id: '',
-                brand: '',
-                material: '',
-                tray_id: '',
-                with_spool: 'No',
-                color: '',
-                type: '',
-                rfid: 'No',
-                supplier: '',
-                cost: '',
-                purchase_url: '',
-                total_grams: '',
-                remaining_grams: '',
-                store_url: ''
-              });
-              setIsSpoolIdAuto(true);
-            }} className="self-end rounded bg-emerald-500 px-3 py-2 text-sm font-semibold hover:bg-emerald-400">Add spool</button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-              <span className="mr-1 text-slate-300">Filter:</span>
-              <select
-                value={inventoryFilters.brand}
-                onChange={(e) => setInventoryFilters((prev) => ({ ...prev, brand: e.target.value }))}
-                className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-200"
-              >
-                <option value="">All Brands</option>
-                {brandOptions.map((brand) => (
-                  <option key={brand} value={brand}>{brand}</option>
-                ))}
-              </select>
-              <select
-                value={inventoryFilters.material}
-                onChange={(e) => setInventoryFilters((prev) => ({ ...prev, material: e.target.value }))}
-                className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-200"
-              >
-                <option value="">All Materials</option>
-                {materialOptions.map((material) => (
-                  <option key={material} value={material}>{material}</option>
-                ))}
-              </select>
-              <select
-                value={inventoryFilters.colour}
-                onChange={(e) => setInventoryFilters((prev) => ({ ...prev, colour: e.target.value }))}
-                className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-200"
-              >
-                <option value="">All Colours</option>
-                {colourOptions.map((colour) => (
-                  <option key={colour} value={colour}>{colour}</option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setInventoryFilters((prev) => ({ ...prev, inAms: !prev.inAms }))}
-                className={`rounded border px-2 py-1 ${inventoryFilters.inAms ? 'border-emerald-500 bg-emerald-700/40 text-emerald-100' : 'border-emerald-700/60 bg-emerald-900/20 text-emerald-200'}`}
-              >
-                Spools in AMS
-              </button>
-              <button
-                type="button"
-                onClick={() => setInventoryFilters((prev) => ({ ...prev, low: !prev.low }))}
-                className={`rounded border px-2 py-1 ${inventoryFilters.low ? 'border-amber-500 bg-amber-700/40 text-amber-100' : 'border-amber-700/60 bg-amber-900/25 text-amber-200'}`}
-              >
-                Spools Low
-              </button>
-              <button
-                type="button"
-                onClick={() => setInventoryFilters((prev) => ({ ...prev, empty: !prev.empty }))}
-                className={`rounded border px-2 py-1 ${inventoryFilters.empty ? 'border-rose-500 bg-rose-700/40 text-rose-100' : 'border-rose-700/60 bg-rose-900/30 text-rose-200'}`}
-              >
-                Spools Empty
-              </button>
-              <button
-                type="button"
-                onClick={() => setInventoryFilters({ inAms: false, low: false, empty: false, brand: '', material: '', colour: '' })}
-                className="rounded border border-slate-600 bg-slate-800 px-2 py-1 text-slate-200 hover:bg-slate-700"
-              >
-                Clear Filters
-              </button>
-            </div>
-            <table className="min-w-full text-left text-base">
-              <thead>
-                <tr className="bg-slate-900">
-                  <th className="px-2 py-2">Spool ID</th>
-                  <th className="px-2 py-2">Brand</th>
-                  <th className="px-2 py-2">Material</th>
-                  <th className="px-2 py-2">With Spool</th>
-                  <th className="px-2 py-2">Colour</th>
-                  <th className="px-2 py-2">RFID</th>
-                  <th className="px-2 py-2">Supplier</th>
-                  <th className="px-2 py-2">Cost</th>
-                  <th className="px-2 py-2">Purchase URL</th>
-                  <th className="px-2 py-2">AMS Slot</th>
-                  <th className="px-2 py-2">Total</th>
-                  <th className="px-2 py-2">Remaining</th>
-                  <th className="px-2 py-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {displayInventoryRows.map((spool, index) => {
-                  const { inAms, isLow, isEmpty } = getSpoolFlags(spool);
-                  const showAmsDivider = index === amsInventoryRows.length && amsInventoryRows.length > 0 && nonAmsInventoryRows.length > 0;
-
-                  let rowHighlight = '';
-                  if (isEmpty) rowHighlight = 'bg-rose-900/30';
-                  else if (isLow) rowHighlight = 'bg-amber-900/25';
-                  else if (inAms) rowHighlight = 'bg-emerald-900/20';
-
-                  return (
-                  <React.Fragment key={spool.id}>
-                    {showAmsDivider && (
-                      <tr className="border-t-2 border-slate-500/80 bg-slate-900/70">
-                        <td colSpan="13" className="px-2 py-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-300">
-                          Non-AMS Inventory
-                        </td>
-                      </tr>
-                    )}
-                  <tr className={`border-t border-slate-700 ${rowHighlight}`}>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <input className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.spool_id ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, spool_id: e.target.value }))} />
-                      ) : (spool.spool_id || '-')}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.brand ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, brand: e.target.value }))}>
-                          <option value="">Select Brand</option>
-                          {libraryBrands.map((b) => (
-                            <option key={b.id} value={b.name}>{b.name}</option>
-                          ))}
-                        </select>
-                      ) : spool.brand || '-'}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.material ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, material: e.target.value }))}>
-                          <option value="">Select Material</option>
-                          {libraryMaterials.map((m) => (
-                            <option key={m.id} value={m.name}>{m.name}</option>
-                          ))}
-                        </select>
-                      ) : spool.material || '-'}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.with_spool ? 'Yes' : 'No'} onChange={(e) => setEditedSpool((prev) => ({ ...prev, with_spool: e.target.value === 'Yes' ? 1 : 0 }))}>
-                          <option>No</option>
-                          <option>Yes</option>
-                        </select>
-                      ) : (spool.with_spool ? 'Yes' : 'No')}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.color ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, color: e.target.value }))}>
-                          <option value="">Select Colour</option>
-                          {libraryColours.map((c) => (
-                            <option key={c.id} value={c.name}>{c.name}</option>
-                          ))}
-                        </select>
-                      ) : spool.color || '-'}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.rfid === 'Yes' ? 'Yes' : 'No'} onChange={(e) => setEditedSpool((prev) => ({ ...prev, rfid: e.target.value }))}>
-                          <option>No</option>
-                          <option>Yes</option>
-                        </select>
-                      ) : spool.rfid || 'No'}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.supplier ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, supplier: e.target.value }))}>
-                          <option value="">Select Supplier</option>
-                          {librarySuppliers.map((s) => (
-                            <option key={s.id} value={s.name}>{s.name}</option>
-                          ))}
-                        </select>
-                      ) : spool.supplier || '-'}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <input type="number" step="0.01" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.cost ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, cost: e.target.value }))} />
-                      ) : (spool.cost !== null && spool.cost !== undefined ? formatCost(spool.cost) : '-')}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <input className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.purchase_url ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, purchase_url: e.target.value }))} />
-                      ) : (spool.purchase_url ? <a className="text-indigo-300" href={spool.purchase_url} target="_blank" rel="noreferrer">Link</a> : '-')}
-                    </td>
-                    <td className="px-2 py-1">{spool.tray_id !== null && spool.tray_id !== undefined ? spool.tray_id + 1 : '-'}</td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <input type="number" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.total_grams ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, total_grams: e.target.value }))} />
-                      ) : (spool.total_grams ?? '-')}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <input type="number" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.remaining_grams ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, remaining_grams: e.target.value }))} />
-                      ) : (spool.remaining_grams ?? '-')}
-                    </td>
-                    <td className="px-2 py-1">
-                      {editingSpoolId === spool.id ? (
-                        <div className="flex gap-1">
-                          <button onClick={() => updateSpool(spool.id, editedSpool)} className="rounded bg-emerald-500 px-2 py-1 text-xs">Save</button>
-                          <button onClick={() => { setEditingSpoolId(null); setEditedSpool(null); }} className="rounded bg-slate-600 px-2 py-1 text-xs">Cancel</button>
-                        </div>
-                      ) : (
-                        <div className="flex gap-1">
-                          <button onClick={() => { setEditingSpoolId(spool.id); setEditedSpool(spool); }} className="rounded bg-blue-500 px-3 py-2 text-sm font-medium">Edit</button>
-                          <button onClick={() => deleteSpool(spool.id)} className="rounded bg-rose-500 px-3 py-2 text-sm font-medium">Remove</button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                  </React.Fragment>
-                );})}
-                {filteredInventory.length === 0 && (
-                  <tr>
-                    <td colSpan="13" className="px-2 py-3 text-center text-slate-400">No spools match the current filter.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <main className="order-1 mb-8">
+        <main className="mb-8">
           <h2 className="mb-4 text-xl font-semibold text-slate-100">AMS Slots</h2>
           <section className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
             <h3 className="font-semibold">Spool Swap Workflow</h3>
@@ -1475,8 +1124,359 @@ export default function App() {
 
         </main>
 
-        </div>
         </>
+        )}
+
+        {activeTab === 'inventory' && (
+          <section className="mb-8 rounded-xl border border-slate-700/70 bg-slate-800/70 p-6">
+            <h2 className="mb-4 text-xl font-semibold">Spool Inventory</h2>
+
+            <div className="mb-5 rounded-xl border border-slate-700/70 bg-slate-900/50 p-4">
+              <h3 className="mb-2 text-base font-semibold text-slate-200">Bambu store fetch</h3>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
+                <div className="sm:col-span-4">
+                  <label className="mb-1 block text-sm text-slate-200">Bambu store URL</label>
+                  <input value={newSpool.store_url} onChange={(e) => setNewSpool((prev) => ({ ...prev, store_url: e.target.value }))} placeholder="https://uk.store.bambulab.com/..." className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
+                </div>
+                <button onClick={fetchSpoolFromUrl} className="sm:col-span-1 w-full self-end rounded bg-blue-500 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-400">Fetch Bambu Info</button>
+              </div>
+            </div>
+
+            <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">Spool ID</label>
+                <div className="flex gap-2">
+                  <input
+                    value={newSpool.spool_id}
+                    onChange={(e) => {
+                      setIsSpoolIdAuto(false);
+                      setNewSpool((prev) => ({ ...prev, spool_id: e.target.value }));
+                    }}
+                    placeholder="e.g. 0001"
+                    className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSpoolIdAuto(true);
+                      setNewSpool((prev) => ({ ...prev, spool_id: getNextSpoolId() }));
+                    }}
+                    className="rounded border border-slate-600 bg-slate-800 px-3 py-2 text-xs text-slate-200 hover:bg-slate-700"
+                  >
+                    Auto
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">Brand</label>
+                <select value={newSpool.brand} onChange={(e) => setNewSpool((prev) => ({ ...prev, brand: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
+                  <option value="">Select Brand</option>
+                  {libraryBrands.map((b) => (
+                    <option key={b.id} value={b.name}>{b.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">Material</label>
+                <select value={newSpool.material} onChange={(e) => setNewSpool((prev) => ({ ...prev, material: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
+                  <option value="">Select Material</option>
+                  {libraryMaterials.map((m) => (
+                    <option key={m.id} value={m.name}>{m.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">Total Grams</label>
+                <input type="number" min="0" value={newSpool.total_grams} onChange={(e) => setNewSpool((prev) => ({ ...prev, total_grams: e.target.value }))} placeholder="1000" className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">Remaining Grams</label>
+                <input type="number" min="0" value={newSpool.remaining_grams} onChange={(e) => setNewSpool((prev) => ({ ...prev, remaining_grams: e.target.value }))} placeholder="Remaining grams" className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">Colour</label>
+                <select value={newSpool.color} onChange={(e) => setNewSpool((prev) => ({ ...prev, color: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
+                  <option value="">Select Colour</option>
+                  {libraryColours.map((c) => (
+                    <option key={c.id} value={c.name}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">Supplier</label>
+                <select value={newSpool.supplier} onChange={(e) => setNewSpool((prev) => ({ ...prev, supplier: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
+                  <option value="">Select Supplier</option>
+                  {librarySuppliers.map((s) => (
+                    <option key={s.id} value={s.name}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">Cost ({displayCurrencySymbol})</label>
+                <input value={newSpool.cost} onChange={(e) => setNewSpool((prev) => ({ ...prev, cost: e.target.value }))} placeholder="0.00" type="number" min="0" step="0.01" className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">Purchase URL</label>
+                <input value={newSpool.purchase_url} onChange={(e) => setNewSpool((prev) => ({ ...prev, purchase_url: e.target.value }))} placeholder="https://..." className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">With Spool</label>
+                <select value={newSpool.with_spool} onChange={(e) => setNewSpool((prev) => ({ ...prev, with_spool: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-200">RFID</label>
+                <select value={newSpool.rfid} onChange={(e) => setNewSpool((prev) => ({ ...prev, rfid: e.target.value }))} className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base">
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </div>
+              <button onClick={async () => {
+                await addSpool({
+                  spool_id: newSpool.spool_id || null,
+                  brand: newSpool.brand || null,
+                  material: newSpool.material || null,
+                  tray_id: newSpool.tray_id ? parseInt(newSpool.tray_id, 10) : null,
+                  with_spool: newSpool.with_spool === 'Yes' ? 1 : 0,
+                  color: newSpool.color || null,
+                  type: newSpool.type || null,
+                  rfid: newSpool.rfid === 'Yes' ? 'Yes' : 'No',
+                  supplier: newSpool.supplier || null,
+                  cost: newSpool.cost ? parseFloat(newSpool.cost) : null,
+                  purchase_url: newSpool.purchase_url || null,
+                  total_grams: newSpool.total_grams ? parseFloat(newSpool.total_grams) : 1000,
+                  remaining_grams: newSpool.remaining_grams ? parseFloat(newSpool.remaining_grams) : null
+                });
+
+                setNewSpool({
+                  spool_id: '',
+                  brand: '',
+                  material: '',
+                  tray_id: '',
+                  with_spool: 'No',
+                  color: '',
+                  type: '',
+                  rfid: 'No',
+                  supplier: '',
+                  cost: '',
+                  purchase_url: '',
+                  total_grams: '',
+                  remaining_grams: '',
+                  store_url: ''
+                });
+                setIsSpoolIdAuto(true);
+              }} className="self-end rounded bg-emerald-500 px-3 py-2 text-sm font-semibold hover:bg-emerald-400">Add spool</button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="mr-1 text-slate-300">Filter:</span>
+                <select
+                  value={inventoryFilters.brand}
+                  onChange={(e) => setInventoryFilters((prev) => ({ ...prev, brand: e.target.value }))}
+                  className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-200"
+                >
+                  <option value="">All Brands</option>
+                  {brandOptions.map((brand) => (
+                    <option key={brand} value={brand}>{brand}</option>
+                  ))}
+                </select>
+                <select
+                  value={inventoryFilters.material}
+                  onChange={(e) => setInventoryFilters((prev) => ({ ...prev, material: e.target.value }))}
+                  className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-200"
+                >
+                  <option value="">All Materials</option>
+                  {materialOptions.map((material) => (
+                    <option key={material} value={material}>{material}</option>
+                  ))}
+                </select>
+                <select
+                  value={inventoryFilters.colour}
+                  onChange={(e) => setInventoryFilters((prev) => ({ ...prev, colour: e.target.value }))}
+                  className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-200"
+                >
+                  <option value="">All Colours</option>
+                  {colourOptions.map((colour) => (
+                    <option key={colour} value={colour}>{colour}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setInventoryFilters((prev) => ({ ...prev, inAms: !prev.inAms }))}
+                  className={`rounded border px-2 py-1 ${inventoryFilters.inAms ? 'border-emerald-500 bg-emerald-700/40 text-emerald-100' : 'border-emerald-700/60 bg-emerald-900/20 text-emerald-200'}`}
+                >
+                  Spools in AMS
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInventoryFilters((prev) => ({ ...prev, low: !prev.low }))}
+                  className={`rounded border px-2 py-1 ${inventoryFilters.low ? 'border-amber-500 bg-amber-700/40 text-amber-100' : 'border-amber-700/60 bg-amber-900/25 text-amber-200'}`}
+                >
+                  Spools Low
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInventoryFilters((prev) => ({ ...prev, empty: !prev.empty }))}
+                  className={`rounded border px-2 py-1 ${inventoryFilters.empty ? 'border-rose-500 bg-rose-700/40 text-rose-100' : 'border-rose-700/60 bg-rose-900/30 text-rose-200'}`}
+                >
+                  Spools Empty
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInventoryFilters({ inAms: false, low: false, empty: false, brand: '', material: '', colour: '' })}
+                  className="rounded border border-slate-600 bg-slate-800 px-2 py-1 text-slate-200 hover:bg-slate-700"
+                >
+                  Clear Filters
+                </button>
+              </div>
+              <table className="min-w-full text-left text-base">
+                <thead>
+                  <tr className="bg-slate-900">
+                    <th className="px-2 py-2">Spool ID</th>
+                    <th className="px-2 py-2">Brand</th>
+                    <th className="px-2 py-2">Material</th>
+                    <th className="px-2 py-2">With Spool</th>
+                    <th className="px-2 py-2">Colour</th>
+                    <th className="px-2 py-2">RFID</th>
+                    <th className="px-2 py-2">Supplier</th>
+                    <th className="px-2 py-2">Cost</th>
+                    <th className="px-2 py-2">Purchase URL</th>
+                    <th className="px-2 py-2">AMS Slot</th>
+                    <th className="px-2 py-2">Total</th>
+                    <th className="px-2 py-2">Remaining</th>
+                    <th className="px-2 py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {displayInventoryRows.map((spool, index) => {
+                    const { inAms, isLow, isEmpty } = getSpoolFlags(spool);
+                    const showAmsDivider = index === amsInventoryRows.length && amsInventoryRows.length > 0 && nonAmsInventoryRows.length > 0;
+
+                    let rowHighlight = '';
+                    if (isEmpty) rowHighlight = 'bg-rose-900/30';
+                    else if (isLow) rowHighlight = 'bg-amber-900/25';
+                    else if (inAms) rowHighlight = 'bg-emerald-900/20';
+
+                    return (
+                    <React.Fragment key={spool.id}>
+                      {showAmsDivider && (
+                        <tr className="border-t-2 border-slate-500/80 bg-slate-900/70">
+                          <td colSpan="13" className="px-2 py-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-300">
+                            Non-AMS Inventory
+                          </td>
+                        </tr>
+                      )}
+                    <tr className={`border-t border-slate-700 ${rowHighlight}`}>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <input className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.spool_id ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, spool_id: e.target.value }))} />
+                        ) : (spool.spool_id || '-')}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.brand ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, brand: e.target.value }))}>
+                            <option value="">Select Brand</option>
+                            {libraryBrands.map((b) => (
+                              <option key={b.id} value={b.name}>{b.name}</option>
+                            ))}
+                          </select>
+                        ) : spool.brand || '-'}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.material ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, material: e.target.value }))}>
+                            <option value="">Select Material</option>
+                            {libraryMaterials.map((m) => (
+                              <option key={m.id} value={m.name}>{m.name}</option>
+                            ))}
+                          </select>
+                        ) : spool.material || '-'}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.with_spool ? 'Yes' : 'No'} onChange={(e) => setEditedSpool((prev) => ({ ...prev, with_spool: e.target.value === 'Yes' ? 1 : 0 }))}>
+                            <option>No</option>
+                            <option>Yes</option>
+                          </select>
+                        ) : (spool.with_spool ? 'Yes' : 'No')}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.color ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, color: e.target.value }))}>
+                            <option value="">Select Colour</option>
+                            {libraryColours.map((c) => (
+                              <option key={c.id} value={c.name}>{c.name}</option>
+                            ))}
+                          </select>
+                        ) : spool.color || '-'}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.rfid === 'Yes' ? 'Yes' : 'No'} onChange={(e) => setEditedSpool((prev) => ({ ...prev, rfid: e.target.value }))}>
+                            <option>No</option>
+                            <option>Yes</option>
+                          </select>
+                        ) : spool.rfid || 'No'}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.supplier ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, supplier: e.target.value }))}>
+                            <option value="">Select Supplier</option>
+                            {librarySuppliers.map((s) => (
+                              <option key={s.id} value={s.name}>{s.name}</option>
+                            ))}
+                          </select>
+                        ) : spool.supplier || '-'}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <input type="number" step="0.01" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.cost ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, cost: e.target.value }))} />
+                        ) : (spool.cost !== null && spool.cost !== undefined ? formatCost(spool.cost) : '-')}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <input className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.purchase_url ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, purchase_url: e.target.value }))} />
+                        ) : (spool.purchase_url ? <a className="text-indigo-300" href={spool.purchase_url} target="_blank" rel="noreferrer">Link</a> : '-')}
+                      </td>
+                      <td className="px-2 py-1">{spool.tray_id !== null && spool.tray_id !== undefined ? spool.tray_id + 1 : '-'}</td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <input type="number" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.total_grams ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, total_grams: e.target.value }))} />
+                        ) : (spool.total_grams ?? '-')}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <input type="number" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" value={editedSpool.remaining_grams ?? ''} onChange={(e) => setEditedSpool((prev) => ({ ...prev, remaining_grams: e.target.value }))} />
+                        ) : (spool.remaining_grams ?? '-')}
+                      </td>
+                      <td className="px-2 py-1">
+                        {editingSpoolId === spool.id ? (
+                          <div className="flex gap-1">
+                            <button onClick={() => updateSpool(spool.id, editedSpool)} className="rounded bg-emerald-500 px-2 py-1 text-xs">Save</button>
+                            <button onClick={() => { setEditingSpoolId(null); setEditedSpool(null); }} className="rounded bg-slate-600 px-2 py-1 text-xs">Cancel</button>
+                          </div>
+                        ) : (
+                          <div className="flex gap-1">
+                            <button onClick={() => { setEditingSpoolId(spool.id); setEditedSpool(spool); }} className="rounded bg-blue-500 px-3 py-2 text-sm font-medium">Edit</button>
+                            <button onClick={() => deleteSpool(spool.id)} className="rounded bg-rose-500 px-3 py-2 text-sm font-medium">Remove</button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                    </React.Fragment>
+                  );})}
+                  {filteredInventory.length === 0 && (
+                    <tr>
+                      <td colSpan="13" className="px-2 py-3 text-center text-slate-400">No spools match the current filter.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
 
         <section className="rounded-xl border border-slate-700/70 bg-slate-900/40 p-4 text-center text-xs text-slate-400">

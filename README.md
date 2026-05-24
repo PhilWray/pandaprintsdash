@@ -27,6 +27,8 @@ A self-hosted filament tracking dashboard for Bambu Lab printers. Tracks AMS tra
 
 - Docker and Docker Compose
 
+For the Docker workflow, you do not need Node.js or npm installed on the host. Both services install their own dependencies during the image build. Host npm is only needed if you want to run the frontend or backend directly outside Docker.
+
 ## Setup
 
 ### 1. Configure environment
@@ -67,6 +69,11 @@ docker compose up -d --build
 ```
 
 Open the dashboard at [http://localhost:3000](http://localhost:3000).
+
+Docker handles dependency installation inside each image build:
+
+- the frontend installs npm packages and runs the Vite build in the container
+- the backend installs npm packages in its own container image
 
 Use the filter controls above the inventory table to quickly narrow the list by brand, material, colour, or stock status.
 
