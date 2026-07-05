@@ -426,9 +426,35 @@ export default function App() {
     return existingData || { id: targetId, color: '#1e293b', type: 'Empty', gramsUsed: -1, gramsRemaining: null, rfidDetected: false };
   });
 
-  const totalRemaining = displaySlots.reduce((sum, slot) => sum + (typeof slot.gramsRemaining === 'number' ? slot.gramsRemaining : 0), 0);
-  const totalUsed = displaySlots.reduce((sum, slot) => sum + (typeof slot.gramsUsed === 'number' && slot.gramsUsed >= 0 ? slot.gramsUsed : 0), 0);
-  const totalInventoryCost = inventory.reduce((sum, spool) => sum + (typeof spool.cost === 'number' ? spool.cost : 0), 0);
+  const totalRemaining = inventory.reduce((sum, spool) => {
+    const remainingNum = spool.remaining_grams !== null && spool.remaining_grams !== undefined
+      ? Number(spool.remaining_grams)
+      : null;
+
+    if (remainingNum === null || Number.isNaN(remainingNum)) return sum;
+    return sum + Math.max(0, remainingNum);
+  }, 0);
+
+  const totalUsed = inventory.reduce((sum, spool) => {
+    const totalNum = spool.total_grams !== null && spool.total_grams !== undefined
+      ? Number(spool.total_grams)
+      : null;
+    const remainingNum = spool.remaining_grams !== null && spool.remaining_grams !== undefined
+      ? Number(spool.remaining_grams)
+      : null;
+
+    if (totalNum === null || remainingNum === null || Number.isNaN(totalNum) || Number.isNaN(remainingNum)) {
+      return sum;
+    }
+
+    return sum + Math.max(0, totalNum - remainingNum);
+  }, 0);
+
+  const totalInventoryCost = inventory.reduce((sum, spool) => {
+    const costNum = spool.cost !== null && spool.cost !== undefined ? Number(spool.cost) : null;
+    if (costNum === null || Number.isNaN(costNum)) return sum;
+    return sum + costNum;
+  }, 0);
   const getCurrencySymbol = (currencyCode) => {
     const normalizedCurrency = String(currencyCode || '').trim().toUpperCase();
     const aliases = { GDP: 'GBP' };
@@ -575,6 +601,28 @@ export default function App() {
             </div>
           </div>
         </header>
+
+        <section className="mb-8">
+          <h2 className="mb-4 text-xl font-semibold text-slate-100">Overview</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <div className="rounded-xl border border-slate-700/70 bg-slate-800/70 p-4 text-sm">
+            <p className="text-slate-400">Total Remaining</p>
+            <p className="text-lg font-semibold text-emerald-300">{totalRemaining.toFixed(1)}g</p>
+          </div>
+          <div className="rounded-xl border border-slate-700/70 bg-slate-800/70 p-4 text-sm">
+            <p className="text-slate-400">Total Used</p>
+            <p className="text-lg font-semibold text-amber-300">{totalUsed.toFixed(1)}g</p>
+          </div>
+          <div className="rounded-xl border border-slate-700/70 bg-slate-800/70 p-4 text-sm">
+            <p className="text-slate-400">Tracked Slots</p>
+            <p className="text-lg font-semibold text-slate-100">{displaySlots.filter(s => s.type !== 'Empty').length}/4</p>
+          </div>
+          <div className="rounded-xl border border-slate-700/70 bg-slate-800/70 p-4 text-sm">
+            <p className="text-slate-400">Total Inventory Cost</p>
+            <p className="text-lg font-semibold text-blue-300">{formatCost(totalInventoryCost)}</p>
+          </div>
+          </div>
+        </section>
 
         {/* Tab Navigation */}
         <nav className="mb-6 flex gap-2 border-b border-slate-700">
@@ -961,28 +1009,6 @@ export default function App() {
 
         {activeTab === 'dashboard' && (
         <>
-        <section className="mb-8">
-          <h2 className="mb-4 text-xl font-semibold text-slate-100">Overview</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <div className="rounded-xl border border-slate-700/70 bg-slate-800/70 p-4 text-sm">
-            <p className="text-slate-400">Total Remaining</p>
-            <p className="text-lg font-semibold text-emerald-300">{totalRemaining.toFixed(1)}g</p>
-          </div>
-          <div className="rounded-xl border border-slate-700/70 bg-slate-800/70 p-4 text-sm">
-            <p className="text-slate-400">Total Used</p>
-            <p className="text-lg font-semibold text-amber-300">{totalUsed.toFixed(1)}g</p>
-          </div>
-          <div className="rounded-xl border border-slate-700/70 bg-slate-800/70 p-4 text-sm">
-            <p className="text-slate-400">Tracked Slots</p>
-            <p className="text-lg font-semibold text-slate-100">{displaySlots.filter(s => s.type !== 'Empty').length}/4</p>
-          </div>
-          <div className="rounded-xl border border-slate-700/70 bg-slate-800/70 p-4 text-sm">
-            <p className="text-slate-400">Total Inventory Cost</p>
-            <p className="text-lg font-semibold text-blue-300">{formatCost(totalInventoryCost)}</p>
-          </div>
-          </div>
-        </section>
-
         <main className="mb-8">
           <h2 className="mb-4 text-xl font-semibold text-slate-100">AMS Slots</h2>
           <section className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
@@ -1000,10 +1026,13 @@ export default function App() {
               const selectableSpools = inventory
                 .filter((spool) => spool.tray_id === null || spool.tray_id === undefined || spool.tray_id === tray.id)
                 .sort(sortBySpoolId);
+              const isEmptySlot = !currentSpool && /^empt/i.test(String(tray.type || ''));
               const spoolHex = normalizeHex(currentSpool?.color || '');
               const spoolNamedHex = getHexFromColorName(currentSpool?.color || '');
-              const slotDisplayColor = spoolHex || spoolNamedHex || tray.color;
-              const slotColorLabel = currentSpool?.color
+              const slotDisplayColor = isEmptySlot ? '#1e293b' : (spoolHex || spoolNamedHex || tray.color);
+              const slotColorLabel = isEmptySlot
+                ? 'Empty'
+                : currentSpool?.color
                 ? (getColorNameFromHex(currentSpool.color) || currentSpool.color)
                 : (getColorNameFromHex(tray.color) || tray.color || 'Unknown');
 

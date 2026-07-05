@@ -15,6 +15,40 @@ const {
 
 const spoolCostCurrency = String(SPOOL_COST_CURRENCY || 'GBP').trim().toUpperCase();
 
+const normalizePlaMaterial = (material, candidates = []) => {
+  const baseMaterial = typeof material === 'string' ? material.trim() : '';
+  const allTexts = [baseMaterial, ...candidates]
+    .filter((value) => typeof value === 'string' && value.trim())
+    .map((value) => value.trim());
+
+  const sawPla = allTexts.some((value) => /\bpla\b/i.test(value));
+  if (!sawPla) {
+    return baseMaterial || null;
+  }
+
+  for (const value of allTexts) {
+    const normalized = value.toLowerCase().replace(/[_-]+/g, ' ');
+
+    if (/\bpla\s*silk\+?\b/.test(normalized) || (/\bpla\b/.test(normalized) && /\bsilk\+?\b/.test(normalized))) {
+      return 'PLA Silk+';
+    }
+    if (/\bpla\s*translucent\b/.test(normalized) || (/\bpla\b/.test(normalized) && /\btranslucent\b/.test(normalized))) {
+      return 'PLA Translucent';
+    }
+    if (/\bpla\s*matte\b/.test(normalized) || (/\bpla\b/.test(normalized) && /\bmatte\b/.test(normalized))) {
+      return 'PLA Matte';
+    }
+    if (/\bpla\s*basic\b/.test(normalized) || (/\bpla\b/.test(normalized) && /\bbasic\b/.test(normalized))) {
+      return 'PLA Basic';
+    }
+    if (/\bpla\s*galaxy\b/.test(normalized) || (/\bpla\b/.test(normalized) && /\bgalaxy\b/.test(normalized))) {
+      return 'PLA Galaxy';
+    }
+  }
+
+  return 'PLA';
+};
+
 // Initialize SQLite
 const db = new sqlite3.Database('./data/pandaprints.db');
 db.on('error', (err) => console.error('SQLite DB error event:', err));
@@ -176,6 +210,8 @@ db.serialize(() => {
 
   const seedMaterials = [
     'PLA',
+    'PLA Basic',
+    'PLA Matte',
     'PLA Silk+',
     'PLA Translucent',
     'PLA Galaxy',
@@ -836,6 +872,8 @@ app.post('/api/spools/fetch-url', async (req, res) => {
 
   const listMaterials = new Set([
     'PLA',
+    'PLA BASIC',
+    'PLA MATTE',
     'PETG',
     'ABS',
     'TPU',
@@ -872,7 +910,10 @@ app.post('/api/spools/fetch-url', async (req, res) => {
     .join(' ');
 
   // Build a base response from URL alone (works even if fetch fails)
-  const urlMaterial = detectMaterialFromParts(parts);
+  const urlMaterial = normalizePlaMaterial(
+    detectMaterialFromParts(parts),
+    [productPath, url]
+  );
   const urlColorParts = parts.filter(p =>
     !listMaterials.has(p.toUpperCase()) &&
     !['spool','refill','basic','filament','true','silk','bambu','lab'].includes(p.toLowerCase())
@@ -1079,6 +1120,8 @@ app.post('/api/spools/fetch-url', async (req, res) => {
       }
     }
 
+    materialType = normalizePlaMaterial(materialType, [productPath, title || '', url]);
+
     res.json({
       name: title || (productPath ? toTitleCase(productPath.replace(/-/g, ' ')) : 'Bambu Filament'),
       brand: isBambuLab ? 'Bambu Lab' : null,
@@ -1127,6 +1170,14 @@ app.post('/api/spools', (req, res) => {
   }
 
   const effectiveTotalGrams = (total_grams !== undefined && total_grams !== null && !Number.isNaN(total_grams)) ? total_grams : 1000;
+  const detectedMaterial = normalizePlaMaterial(material, [
+    req.body?.name,
+    purchase_url,
+    brand,
+    color,
+    type,
+    spool_id
+  ]);
 
   db.run(
     `INSERT INTO spool_inventory (spool_id, name, brand, material, tray_id, with_spool, color, type, rfid, supplier, cost, purchase_url, total_grams, remaining_grams) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1134,7 +1185,7 @@ app.post('/api/spools', (req, res) => {
       spool_id ?? null,
       finalName,
       brand ?? null,
-      material ?? null,
+      detectedMaterial,
       tray_id ?? null,
       with_spool ? 1 : 0,
       color ?? null,
@@ -1165,6 +1216,17 @@ app.post('/api/spools', (req, res) => {
 app.put('/api/spools/:id', (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (Number.isNaN(id)) return res.status(400).json({ error: 'invalid id' });
+
+  if (req.body && req.body.material !== undefined) {
+    req.body.material = normalizePlaMaterial(req.body.material, [
+      req.body.name,
+      req.body.purchase_url,
+      req.body.brand,
+      req.body.color,
+      req.body.type,
+      req.body.spool_id
+    ]);
+  }
 
   const updatable = ['spool_id','name','brand','material','tray_id','with_spool','color','type','rfid','supplier','cost','purchase_url','total_grams','remaining_grams'];
   const values = [];
