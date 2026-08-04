@@ -7,6 +7,12 @@ export default function App() {
   const apiFetch = (path, options) => fetch(apiUrl(path), options);
   const wsUrl = 'wss://www.mindview.co.uk/ws';
 
+  const toNullableNumber = (value) => {
+    if (value === null || value === undefined || value === '') return null;
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? numeric : null;
+  };
+
   const [amsTrays, setAmsTrays] = useState([]);
   const [connectionStatus, setConnectionStatus] = useState('Connecting...');
   const [manualStock, setManualStock] = useState({});
@@ -28,6 +34,7 @@ export default function App() {
     state: 'Unknown',
     isPrinting: false,
     timeRemainingMinutes: null,
+    amsHumidity: null,
     mqttConnected: false,
   });
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -220,9 +227,8 @@ export default function App() {
       setPrinterStatus({
         state: data.state || 'Unknown',
         isPrinting: Boolean(data.isPrinting),
-        timeRemainingMinutes: Number.isFinite(Number(data.timeRemainingMinutes))
-          ? Number(data.timeRemainingMinutes)
-          : null,
+        timeRemainingMinutes: toNullableNumber(data.timeRemainingMinutes),
+        amsHumidity: toNullableNumber(data.amsHumidity),
         mqttConnected: Boolean(data.mqttConnected),
       });
     } catch (e) {
@@ -509,6 +515,10 @@ export default function App() {
     ? `Printing${formatRemainingTime(printerStatus.timeRemainingMinutes) ? ` • ${formatRemainingTime(printerStatus.timeRemainingMinutes)} left` : ''}`
     : 'Idle';
 
+  const printerHumidityLabel = printerStatus.amsHumidity !== null
+    ? `AMS humidity: ${printerStatus.amsHumidity}%`
+    : null;
+
   const printerStatusClasses = printerStatus.isPrinting
     ? 'bg-amber-500/20 text-amber-300'
     : 'bg-slate-500/20 text-slate-300';
@@ -597,7 +607,8 @@ export default function App() {
               </div>
             </div>
             <div className={`inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold sm:text-sm ${printerStatusClasses}`}>
-              Printer: {printerStatusLabel}
+              <span>Printer: {printerStatusLabel}</span>
+              {printerHumidityLabel ? <span className="ml-2 text-slate-300/90">• {printerHumidityLabel}</span> : null}
             </div>
           </div>
         </header>

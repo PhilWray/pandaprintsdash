@@ -416,6 +416,7 @@ let printerStatus = {
   state: 'Unknown',
   isPrinting: false,
   timeRemainingMinutes: null,
+  amsHumidity: null,
   updatedAt: null,
 };
 
@@ -495,6 +496,51 @@ const parseLayerProgress = (printPayload) => {
   return { current, total };
 };
 
+const extractAmsHumidityCandidates = (printPayload) => {
+  const amsRoot = printPayload && typeof printPayload === 'object' ? printPayload.ams : null;
+  if (!amsRoot || typeof amsRoot !== 'object') return [];
+
+  const candidates = [];
+  const pushCandidate = (source, value) => {
+    if (value === undefined || value === null || value === '') return;
+    candidates.push({ source, value });
+  };
+
+  pushCandidate('ams.humidity_raw', amsRoot.humidity_raw);
+  pushCandidate('ams.humidity', amsRoot.humidity);
+
+  const amsUnits = Array.isArray(amsRoot.ams) ? amsRoot.ams : [];
+  for (const [unitIndex, unit] of amsUnits.entries()) {
+    if (!unit || typeof unit !== 'object') continue;
+
+    pushCandidate(`ams[${unitIndex}].humidity_raw`, unit.humidity_raw);
+    pushCandidate(`ams[${unitIndex}].humidity`, unit.humidity);
+
+    const trays = Array.isArray(unit.tray) ? unit.tray : [];
+    for (const [trayIndex, tray] of trays.entries()) {
+      if (tray && typeof tray === 'object') {
+        pushCandidate(`ams[${unitIndex}].tray[${trayIndex}].humidity_raw`, tray.humidity_raw);
+        pushCandidate(`ams[${unitIndex}].tray[${trayIndex}].humidity`, tray.humidity);
+      }
+    }
+  }
+
+  return candidates;
+};
+
+const parseAmsHumidity = (printPayload) => {
+  const candidates = extractAmsHumidityCandidates(printPayload);
+
+  for (const candidate of candidates) {
+    const numeric = Number(String(candidate.value).replace(/%/g, '').trim());
+    if (Number.isFinite(numeric)) {
+      return numeric;
+    }
+  }
+
+  return null;
+};
+
 const capturePrintTelemetry = (printPayload, topic) => {
   lastPrintTelemetry = {
     capturedAt: new Date().toISOString(),
@@ -515,6 +561,10 @@ const capturePrintTelemetry = (printPayload, topic) => {
     total_layer_num: printPayload.total_layer_num ?? null,
     total_layer: printPayload.total_layer ?? null,
     mc_total_layer: printPayload.mc_total_layer ?? null,
+    ams_status: printPayload.ams_status ?? null,
+    ams_rfid_status: printPayload.ams_rfid_status ?? null,
+    hms: printPayload.hms ?? null,
+    amsHumidityCandidates: extractAmsHumidityCandidates(printPayload),
     availableKeys: Object.keys(printPayload).sort(),
   };
 };
@@ -538,6 +588,8 @@ const updatePrinterStatusFromPayload = (printPayload) => {
     && layerProgress.total !== null
     && layerProgress.current > 0
     && layerProgress.current < layerProgress.total;
+  const amsHumidity = parseAmsHumidity(printPayload);
+  const hasHumidity = amsHumidity !== null;
 
   const inferredPrinting = (hasRemainingTime && remainingMinutes > 0) || progressSuggestsPrinting || layersSuggestPrinting;
   const isPrinting = printingStates.has(normalized)
@@ -545,14 +597,18 @@ const updatePrinterStatusFromPayload = (printPayload) => {
     || (!hasExplicitState && inferredPrinting);
 
   // Ignore sparse payloads that carry no status signal, so we don't incorrectly reset to Idle.
-  if (!hasExplicitState && !hasRemainingTime && progressPercent === null && layerProgress.current === null) {
+  if (!hasExplicitState && !hasRemainingTime && progressPercent === null && layerProgress.current === null && !hasHumidity) {
     return;
   }
 
   printerStatus = {
-    state: rawState || (isPrinting ? 'Printing' : 'Idle'),
-    isPrinting,
-    timeRemainingMinutes: isPrinting ? remainingMinutes : null,
+    ...printerStatus,
+    state: hasExplicitState ? (rawState || (isPrinting ? 'Printing' : 'Idle')) : printerStatus.state,
+    isPrinting: hasExplicitState || hasRemainingTime || progressPercent !== null || layerProgress.current !== null ? isPrinting : printerStatus.isPrinting,
+    timeRemainingMinutes: hasExplicitState || hasRemainingTime || progressPercent !== null || layerProgress.current !== null
+      ? (isPrinting ? remainingMinutes : null)
+      : printerStatus.timeRemainingMinutes,
+    amsHumidity: hasHumidity ? amsHumidity : (printerStatus.amsHumidity ?? null),
     updatedAt: new Date().toISOString(),
   };
 };
@@ -603,29 +659,46 @@ mqttClient.on('message', (topic, message) => {
         return; // Wait for DB schema migration to complete before DB writes.
       }
 
-      // Process Live AMS Hardware Data!
+      // Process Live AMS hardware data.
       if (payload.print.ams) {
-        const amsData = payload.print.ams.ams[0].tray;
-        
-        amsData.forEach(tray => {
+        const rawAmsData = payload.print.ams && payload.print.ams.ams && payload.print.ams.ams[0]
+          ? payload.print.ams.ams[0].tray
+          : [];
+        const amsData = Array.isArray(rawAmsData) ? rawAmsData : [];
+
+        const trayById = new Map();
+        amsData.forEach((tray) => {
+          const trayId = parseInt(tray && tray.id, 10);
+          if (!Number.isNaN(trayId) && trayId >= 0 && trayId <= 3) {
+            trayById.set(trayId, tray);
+          }
+        });
+
+        [0, 1, 2, 3].forEach((trayId) => {
+          const tray = trayById.get(trayId) || { id: trayId, tray_type: 'Empty', tray_color: '#1e293b', tray_weight: 0, remain: null };
+
+          const rawType = String(tray.tray_type || '').trim();
+          const hasExplicitEmptyType = /^empty$/i.test(rawType);
+          const isEmptyTray = !trayById.has(trayId) || hasExplicitEmptyType || rawType.length === 0;
+
           // 'remain' is a percentage (90). 'tray_weight' is total grams (1000).
           const remainPct = tray.remain !== undefined ? parseFloat(tray.remain) : null;
           const weight = parseFloat(tray.tray_weight || 0);
           let gramsUsed = -1; // Default if no RFID data
           let gramsRemaining = null;
 
-          const hasRfidData = remainPct !== null && !Number.isNaN(remainPct) && weight > 0;
+          const hasRfidData = !isEmptyTray && remainPct !== null && !Number.isNaN(remainPct) && weight > 0;
           if (hasRfidData) {
             gramsRemaining = Math.max(0, weight * (remainPct / 100));
             gramsUsed = Math.max(0, weight - gramsRemaining);
           }
 
-          const color = tray.tray_color || '#000000';
-          const type = tray.tray_type || 'Empty';
+          const color = isEmptyTray ? '#1e293b' : (tray.tray_color || '#000000');
+          const type = isEmptyTray ? 'Empty' : (tray.tray_type || 'Empty');
 
           // If AMS report has no valid remaining info, preserve manual state to avoid overwriting user updates.
           // For no-RFID slots, assume 1000g total and preserve manual remaining.
-          db.get('SELECT * FROM ams_state WHERE tray_id = ?', [tray.id], (selectErr, existing) => {
+          db.get('SELECT * FROM ams_state WHERE tray_id = ?', [trayId], (selectErr, existing) => {
             if (selectErr) {
               console.error('AMS select error:', selectErr);
               return;
@@ -635,7 +708,12 @@ mqttClient.on('message', (topic, message) => {
             let effectiveGramsUsed;
             let effectiveRfidDetected = hasRfidData ? 1 : 0;
 
-            if (gramsRemaining === null || Number.isNaN(gramsRemaining)) {
+            if (isEmptyTray) {
+              // Empty tray: clear stale usage state from previous spools.
+              effectiveGramsRemaining = null;
+              effectiveGramsUsed = -1;
+              effectiveRfidDetected = 0;
+            } else if (gramsRemaining === null || Number.isNaN(gramsRemaining)) {
               // No RFID data from AMS
               if (existing && existing.grams_remaining !== null && existing.grams_remaining !== undefined) {
                 // User set remaining manually, keep it and calculate used
@@ -653,14 +731,14 @@ mqttClient.on('message', (topic, message) => {
             }
 
             db.run(`INSERT OR IGNORE INTO ams_state (tray_id, color, type, grams_used, grams_remaining, rfid_detected) VALUES (?, ?, ?, ?, ?, ?)`, 
-              [tray.id, color, type, effectiveGramsUsed, effectiveGramsRemaining, effectiveRfidDetected], (insertErr) => {
+              [trayId, color, type, effectiveGramsUsed, effectiveGramsRemaining, effectiveRfidDetected], (insertErr) => {
                 if (insertErr) console.error('AMS insert error:', insertErr);
               });
 
             db.run(`UPDATE ams_state SET color = ?, type = ?, grams_used = ?, grams_remaining = ?, rfid_detected = ?, last_updated = CURRENT_TIMESTAMP WHERE tray_id = ?`, 
-              [color, type, effectiveGramsUsed, effectiveGramsRemaining, effectiveRfidDetected, tray.id], (updateErr) => {
+              [color, type, effectiveGramsUsed, effectiveGramsRemaining, effectiveRfidDetected, trayId], (updateErr) => {
                 if (updateErr) console.error('AMS update error:', updateErr);
-                syncAssignedSpoolFromTray(tray.id, effectiveGramsRemaining);
+                syncAssignedSpoolFromTray(trayId, effectiveGramsRemaining);
               });
           });
         });
@@ -862,6 +940,51 @@ app.post('/api/ams/:trayId/unassign-spool', (req, res) => {
     if (err) return res.status(500).json({ error: 'database error' });
     res.json({ unassigned: this.changes });
   });
+});
+
+app.post('/api/ams/:trayId/clear', (req, res) => {
+  const trayId = parseInt(req.params.trayId, 10);
+  if (Number.isNaN(trayId)) {
+    return res.status(400).json({ error: 'trayId must be a number' });
+  }
+
+  const cleared = {
+    tray_id: trayId,
+    color: '#1e293b',
+    type: 'Empty',
+    grams_used: -1,
+    grams_remaining: null,
+    rfid_detected: 0,
+  };
+
+  db.run(
+    `INSERT OR IGNORE INTO ams_state (tray_id, color, type, grams_used, grams_remaining, rfid_detected)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [trayId, cleared.color, cleared.type, cleared.grams_used, cleared.grams_remaining, cleared.rfid_detected],
+    (insertErr) => {
+      if (insertErr) return res.status(500).json({ error: 'database error' });
+
+      db.run(
+        `UPDATE ams_state
+           SET color = ?, type = ?, grams_used = ?, grams_remaining = ?, rfid_detected = ?, last_updated = CURRENT_TIMESTAMP
+         WHERE tray_id = ?`,
+        [cleared.color, cleared.type, cleared.grams_used, cleared.grams_remaining, cleared.rfid_detected, trayId],
+        (updateErr) => {
+          if (updateErr) return res.status(500).json({ error: 'database error' });
+
+          db.run(
+            'UPDATE spool_inventory SET tray_id = NULL, last_updated = CURRENT_TIMESTAMP WHERE tray_id = ?',
+            [trayId],
+            function (unassignErr) {
+              if (unassignErr) return res.status(500).json({ error: 'database error' });
+              broadcastDbState();
+              return res.json({ ...cleared, unassigned: this.changes });
+            }
+          );
+        }
+      );
+    }
+  );
 });
 
 app.post('/api/spools/fetch-url', async (req, res) => {
