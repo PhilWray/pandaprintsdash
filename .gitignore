@@ -1,7 +1,0 @@
-node_modules/
-.env
-dist/
-backend/data/*
-!backend/data/.gitkeep
-.DS_Store
-.vscode/settings.json
