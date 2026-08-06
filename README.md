@@ -6,6 +6,8 @@ Panda Prints Dashboard is a self-hosted filament management dashboard for Bambu 
 
 > Status: functional and actively used, but still evolving.
 
+![Dashboard Screenshot](pandaprints-screenshot.png)
+
 ## What it does
 
 - Tracks AMS tray colour, material type, and remaining grams live from your printer
