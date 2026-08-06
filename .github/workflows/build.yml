@@ -25,7 +25,7 @@ jobs:
         run: npm ci --prefix frontend
 
       - name: Copy example environment
-        run: test -f .env || cp
+        run: test -f .env || cp .env.example .env
 
       - name: Run build checks
         run: npm run test:build
