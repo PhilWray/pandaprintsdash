@@ -1,0 +1,9 @@
+{
+  "name": "pandaprintsdash",
+  "private": true,
+  "scripts": {
+    "build:frontend": "npm --prefix frontend run build",
+    "check:backend": "node --check backend/server.js",
+    "test:build": "npm run build:frontend && npm run check:backend"
+  }
+}
