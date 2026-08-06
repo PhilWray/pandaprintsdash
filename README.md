@@ -1,5 +1,7 @@
 ![Panda Prints Dashboard](frontend/pandaprintslogo.png)
 
+[![Build](https://github.com/PhilWray/pandaprintsdash/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/PhilWray/pandaprintsdash/actions/workflows/build.yml)
+
 Panda Prints Dashboard is a self-hosted filament management dashboard for Bambu Lab printers. It connects to your printer over MQTT, tracks AMS tray status in real time, and helps you manage spool inventory, assign spools to AMS slots, and monitor remaining filament.
 
 > Status: functional and actively used, but still evolving.
