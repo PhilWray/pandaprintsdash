@@ -253,6 +253,52 @@ export default function App() {
     }
   };
 
+  const detectSpoolFromTray = async (tray) => {
+    try {
+      const res = await apiFetch(`/api/ams/${tray.id}/detect-spool`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || 'filament detection failed');
+      }
+
+      const result = await res.json();
+      if (!result.detected && result.spool) {
+        setActiveTab('inventory');
+        return;
+      }
+
+      const detected = result.spool;
+      const detectedColorName = getColorNameFromHex(detected.color) || detected.color;
+      const detectedMaterial = libraryMaterials.find(
+        (material) => material.name.toLowerCase() === String(detected.material || '').toLowerCase()
+      )?.name || detected.material || '';
+
+      setIsSpoolIdAuto(false);
+      setNewSpool({
+        spool_id: detected.spool_id || '',
+        brand: detected.brand || '',
+        material: detectedMaterial,
+        tray_id: String(detected.tray_id ?? ''),
+        with_spool: Number(detected.with_spool) === 1 ? 'Yes' : 'No',
+        color: detectedColorName || '',
+        type: detected.type || '',
+        rfid: detected.rfid === 'Yes' ? 'Yes' : 'No',
+        supplier: detected.supplier || '',
+        cost: detected.cost !== null && detected.cost !== undefined ? String(detected.cost) : '',
+        purchase_url: detected.purchase_url || '',
+        total_grams: detected.total_grams !== null && detected.total_grams !== undefined ? String(detected.total_grams) : '1000',
+        remaining_grams: detected.remaining_grams !== null && detected.remaining_grams !== undefined ? String(detected.remaining_grams) : '',
+        store_url: ''
+      });
+      setActiveTab('inventory');
+    } catch (e) {
+      console.error('detectSpoolFromTray error', e);
+    }
+  };
+
   const deleteSpool = async (id) => {
     try {
       const res = await apiFetch(`/api/spools/${id}`, { method: 'DELETE' });
@@ -1141,22 +1187,22 @@ export default function App() {
                 </div>
 
                 <div className="mt-4 flex justify-center">
-                  <button
-                    onClick={async () => {
-                      const colorName = getColorNameFromHex(tray.color) || tray.color;
-                      await addSpool({
-                        name: `${tray.type} #${tray.id + 1}`,
-                        tray_id: tray.id,
-                        color: colorName,
-                        type: tray.type,
-                        total_grams: null,
-                        remaining_grams: tray.gramsRemaining !== null ? Number(tray.gramsRemaining) : null
-                      });
-                    }}
-                    className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500"
-                  >
-                    Add to inventory
-                  </button>
+                  {currentSpool ? (
+                    <span className="rounded bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+                      In inventory
+                    </span>
+                  ) : isEmptySlot ? (
+                    <span className="rounded bg-slate-700/60 px-3 py-1.5 text-xs text-slate-400">
+                      Empty slot
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => detectSpoolFromTray(tray)}
+                      className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500"
+                    >
+                      Auto detect filament
+                    </button>
+                  )}
                 </div>
               </article>
             );})}

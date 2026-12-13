@@ -885,6 +885,61 @@ app.post('/api/ams/refresh', (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/ams/:trayId/detect-spool', (req, res) => {
+  const trayId = parseInt(req.params.trayId, 10);
+  if (Number.isNaN(trayId) || trayId < 0) {
+    return res.status(400).json({ error: 'trayId must be a valid number' });
+  }
+
+  db.get('SELECT * FROM ams_state WHERE tray_id = ?', [trayId], (amsErr, tray) => {
+    if (amsErr) return res.status(500).json({ error: 'database error' });
+    if (!tray || /^empty$/i.test(String(tray.type || '').trim()) || String(tray.type || '').trim() === '') {
+      return res.status(404).json({ error: 'no filament detected in tray' });
+    }
+
+    db.get('SELECT * FROM spool_inventory WHERE tray_id = ?', [trayId], (spoolErr, assignedSpool) => {
+      if (spoolErr) return res.status(500).json({ error: 'database error' });
+      if (assignedSpool) {
+        return res.json({ detected: false, spool: assignedSpool });
+      }
+
+      db.all('SELECT spool_id FROM spool_inventory', [], (inventoryErr, rows) => {
+        if (inventoryErr) return res.status(500).json({ error: 'database error' });
+
+        const numericSpoolIds = (rows || [])
+          .map((row) => String(row.spool_id || '').trim())
+          .filter((spoolId) => /^\d+$/.test(spoolId))
+          .map((spoolId) => Number(spoolId));
+        const nextSpoolId = String((numericSpoolIds.length ? Math.max(...numericSpoolIds) : 0) + 1).padStart(4, '0');
+        const detectedMaterial = normalizePlaMaterial(tray.type, [tray.type, tray.color]);
+        const detectedRemaining = tray.grams_remaining !== null && tray.grams_remaining !== undefined
+          ? Number(tray.grams_remaining)
+          : null;
+
+        return res.json({
+          detected: true,
+          spool: {
+            spool_id: nextSpoolId,
+            name: `${tray.type} #${trayId + 1}`,
+            brand: null,
+            material: detectedMaterial,
+            tray_id: trayId,
+            with_spool: 1,
+            color: tray.color,
+            type: tray.type,
+            rfid: tray.rfid_detected === 1 ? 'Yes' : 'No',
+            supplier: null,
+            cost: null,
+            purchase_url: null,
+            total_grams: 1000,
+            remaining_grams: Number.isFinite(detectedRemaining) ? detectedRemaining : null
+          }
+        });
+      });
+    });
+  });
+});
+
 app.post('/api/ams/:trayId/assign-spool', (req, res) => {
   const trayId = parseInt(req.params.trayId, 10);
   const spoolId = parseInt(req.body?.spoolId, 10);
@@ -1302,38 +1357,56 @@ app.post('/api/spools', (req, res) => {
     spool_id
   ]);
 
-  db.run(
-    `INSERT INTO spool_inventory (spool_id, name, brand, material, tray_id, with_spool, color, type, rfid, supplier, cost, purchase_url, total_grams, remaining_grams) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      spool_id ?? null,
-      finalName,
-      brand ?? null,
-      detectedMaterial,
-      tray_id ?? null,
-      with_spool ? 1 : 0,
-      color ?? null,
-      type ?? null,
-      rfid ?? null,
-      supplier ?? null,
-      cost ?? null,
-      purchase_url ?? null,
-      effectiveTotalGrams,
-      remaining_grams ?? null
-    ],
-    function (err) {
-      if (err) {
-        console.error('spool insert error', err);
-        return res.status(500).json({ error: 'database error', details: err.message });
-      }
-      db.get('SELECT * FROM spool_inventory WHERE id = ?', [this.lastID], (err2, row) => {
-        if (err2) {
-          console.error('spool select after insert error', err2);
-          return res.status(500).json({ error: 'database error', details: err2.message });
+  const insertSpool = () => {
+    db.run(
+      `INSERT INTO spool_inventory (spool_id, name, brand, material, tray_id, with_spool, color, type, rfid, supplier, cost, purchase_url, total_grams, remaining_grams) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        spool_id ?? null,
+        finalName,
+        brand ?? null,
+        detectedMaterial,
+        tray_id ?? null,
+        with_spool ? 1 : 0,
+        color ?? null,
+        type ?? null,
+        rfid ?? null,
+        supplier ?? null,
+        cost ?? null,
+        purchase_url ?? null,
+        effectiveTotalGrams,
+        remaining_grams ?? null
+      ],
+      function (err) {
+        if (err) {
+          console.error('spool insert error', err);
+          return res.status(500).json({ error: 'database error', details: err.message });
         }
-        res.status(201).json(row);
-      });
-    }
-  );
+        db.get('SELECT * FROM spool_inventory WHERE id = ?', [this.lastID], (err2, row) => {
+          if (err2) {
+            console.error('spool select after insert error', err2);
+            return res.status(500).json({ error: 'database error', details: err2.message });
+          }
+          res.status(201).json(row);
+        });
+      }
+    );
+  };
+
+  if (tray_id !== undefined && tray_id !== null) {
+    db.run(
+      'UPDATE spool_inventory SET tray_id = NULL, last_updated = CURRENT_TIMESTAMP WHERE tray_id = ?',
+      [tray_id],
+      (clearErr) => {
+        if (clearErr) {
+          console.error('spool tray clear before insert error:', clearErr);
+          return res.status(500).json({ error: 'database error' });
+        }
+        insertSpool();
+      }
+    );
+  } else {
+    insertSpool();
+  }
 });
 
 app.put('/api/spools/:id', (req, res) => {
