@@ -97,6 +97,8 @@ When swapping a physical spool in the AMS:
 
 The grace period helps prevent the printer's next MQTT update from overwriting the wrong spool's remaining gram value.
 
+For an untracked filament detected in an AMS slot, press **Auto detect filament** on the slot card. The dashboard opens the inventory form with the detected spool ID, material, colour, tray, RFID status, total grams, and remaining grams prefilled.
+
 ## API overview
 
 ### Spools
@@ -117,6 +119,7 @@ The grace period helps prevent the printer's next MQTT update from overwriting t
 | `POST` | `/api/ams/:trayId/assign-spool` | Assign an inventory spool to a tray |
 | `POST` | `/api/ams/:trayId/unassign-spool` | Remove the assigned spool from a tray |
 | `POST` | `/api/ams/:trayId/stock` | Manually update remaining grams for a tray |
+| `POST` | `/api/ams/:trayId/detect-spool` | Detect tray filament details for the add-spool form |
 | `POST` | `/api/ams/refresh` | Force the printer to resend all AMS state |
 
 ## Troubleshooting
